@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Mitos y Leyendas - Precios</title>
+
+<style>
+body{background:#0f0f0f;color:white;font-family:Arial;display:flex;justify-content:center;}
+.container{width:450px;background:#1c1c1c;padding:20px;margin-top:40px;border-radius:12px;box-shadow:0 0 25px rgba(0,0,0,0.6);}
+h1{text-align:center;}
+select,input,button{width:100%;padding:8px;margin-top:10px;border-radius:6px;border:none;}
+button{background:#2ecc71;color:white;font-weight:bold;cursor:pointer;}
+button:hover{background:#27ae60;}
+img{width:220px;display:block;margin:15px auto;border-radius:10px;box-shadow:0 0 15px rgba(255,255,255,0.1);}
+.precio{font-size:22px;font-weight:bold;color:#2ecc71;}
+.admin-panel{display:none;margin-top:20px;background:#2a2a2a;padding:10px;border-radius:8px;}
+.sugerencia-item{background:#333;padding:5px;margin-top:5px;border-radius:5px;}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>Mitos y Leyendas</h1>
+<button onclick="activarAdmin()">Modo Admin</button>
+
+<h3>Edición</h3>
+<select id="selectorEdicion"></select>
+
+<h3>Carta</h3>
+<select id="selectorCarta"></select>
+
+<h2 id="nombreCarta"></h2>
+<img id="imagenCarta">
+<p id="tipoCarta"></p>
+<p id="rarezaCarta"></p>
+
+<p>Precio Oficial:</p>
+<p class="precio">$<span id="precioOficial">0</span></p>
+
+<h3>Actualizar Precio</h3>
+<input type="number" id="precioInput" placeholder="Nuevo precio">
+<button onclick="actualizarPrecio()">Actualizar</button>
+
+<h3>Enviar Sugerencia</h3>
+<input type="number" id="sugerenciaInput" placeholder="Precio sugerido">
+<button onclick="enviarSugerencia()">Enviar</button>
+
+<div class="admin-panel" id="adminPanel">
+<h3>Sugerencias</h3>
+<div id="listaSugerencias"></div>
+</div>
+
+</div>
+
+<script>
+
+// ===== BASE INICIAL =====
+const baseInicial = {
+    "Espada Sagrada": [
+        {nombre:"Rey Arturo Pendragon",tipo:"Aliado",rareza:"Real",precioOficial:0,sugerencias:[],imagen:"imagenes/rey-arturo.jpg"},
+        {nombre:"Vínculo Aullido",tipo:"Oro",rareza:"Real",precioOficial:0,sugerencias:[],imagen:"imagenes/vinculo-aullido.jpg"},
+
+        {nombre:"Lady Calvaur",tipo:"Aliado",rareza:"Real",precioOficial:0,sugerencias:[],imagen:"imagenes/lady-calvaur.jpg"},
+        {nombre:"Reynard el Zorro",tipo:"Aliado",rareza:"Real",precioOficial:0,sugerencias:[],imagen:"imagenes/reynard-el-zorro.jpg"},
+        {nombre:"Dragón Pútrido",tipo:"Aliado",rareza:"Real",precioOficial:0,sugerencias:[],imagen:"imagenes/dragon-putrido.jpg"}
+    ],
+    "Helénica":[
+        {nombre:"Zeus",tipo:"Aliado",rareza:"Oro",precioOficial:0,sugerencias:[],imagen:"imagenes/zeus.jpg"}
+    ],
+    "Hijos de Daana":[
+        {nombre:"Lugh",tipo:"Aliado",rareza:"Oro",precioOficial:0,sugerencias:[],imagen:"imagenes/lugh.jpg"}
+    ],
+    "Dominios de Ra":[
+        {nombre:"Anubis",tipo:"Aliado",rareza:"Oro",precioOficial:0,sugerencias:[],imagen:"imagenes/anubis.jpg"}
+    ]
+};
+
+// ===== ACTUALIZADOR =====
+function actualizarBase(baseGuardada, baseNueva){
+    for(let edicion in baseNueva){
+        if(!baseGuardada[edicion]){
+            baseGuardada[edicion]=baseNueva[edicion];
+            continue;
+        }
+        baseNueva[edicion].forEach(cartaNueva=>{
+            let existe=baseGuardada[edicion].some(c=>c.nombre===cartaNueva.nombre);
+            if(!existe) baseGuardada[edicion].push(cartaNueva);
+        });
+    }
+    return baseGuardada;
+}
+
+// ===== CARGA =====
+let baseDatos;
+
+if(localStorage.getItem("mitosDB")){
+    baseDatos=JSON.parse(localStorage.getItem("mitosDB"));
+    baseDatos=actualizarBase(baseDatos,baseInicial);
+    localStorage.setItem("mitosDB",JSON.stringify(baseDatos));
+}else{
+    baseDatos=baseInicial;
+    localStorage.setItem("mitosDB",JSON.stringify(baseDatos));
+}
+
+function guardarDatos(){localStorage.setItem("mitosDB",JSON.stringify(baseDatos));}
+
+// ===== VARIABLES =====
+let edicionActual;
+let cartaActualIndex=0;
+let adminActivo=false;
+
+let selectorEdicion=document.getElementById("selectorEdicion");
+let selectorCarta=document.getElementById("selectorCarta");
+
+// ===== ADMIN =====
+function activarAdmin(){
+    let pass=prompt("Contraseña admin:");
+    if(pass==="1234"){
+        adminActivo=true;
+        document.getElementById("adminPanel").style.display="block";
+        mostrarSugerencias();
+    }else alert("Incorrecta");
+}
+
+// ===== EDICIONES =====
+for(let edicion in baseDatos){
+    let option=document.createElement("option");
+    option.value=edicion;
+    option.textContent=edicion;
+    selectorEdicion.appendChild(option);
+}
+
+selectorEdicion.addEventListener("change",function(){edicionActual=this.value;cargarCartas();});
+selectorCarta.addEventListener("change",function(){cartaActualIndex=parseInt(this.value);mostrarCarta();});
+
+function cargarCartas(){
+    selectorCarta.innerHTML="";
+    baseDatos[edicionActual].forEach((carta,index)=>{
+        let option=document.createElement("option");
+        option.value=index;
+        option.textContent=carta.nombre;
+        selectorCarta.appendChild(option);
+    });
+    cartaActualIndex=0;
+    mostrarCarta();
+}
+
+function mostrarCarta(){
+    let carta=baseDatos[edicionActual][cartaActualIndex];
+    nombreCarta.textContent=carta.nombre;
+    tipoCarta.textContent="Tipo: "+carta.tipo;
+    rarezaCarta.textContent="Rareza: "+carta.rareza;
+    precioOficial.textContent=carta.precioOficial;
+    imagenCarta.src=carta.imagen;
+
+    if(adminActivo){listaSugerencias.innerHTML="";mostrarSugerencias();}
+}
+
+// ===== PRECIO =====
+function actualizarPrecio(){
+    let valor=parseInt(precioInput.value);
+    if(isNaN(valor)) return alert("Ingresa precio válido");
+    baseDatos[edicionActual][cartaActualIndex].precioOficial=valor;
+    guardarDatos();
+    mostrarCarta();
+}
+
+// ===== SUGERENCIA =====
+function enviarSugerencia(){
+    let valor=parseInt(sugerenciaInput.value);
+    if(isNaN(valor)) return alert("Ingresa sugerencia válida");
+    baseDatos[edicionActual][cartaActualIndex].sugerencias.push(valor);
+    guardarDatos();
+    alert("Sugerencia enviada");
+}
+
+// ===== ADMIN =====
+function mostrarSugerencias(){
+    listaSugerencias.innerHTML="";
+    baseDatos[edicionActual][cartaActualIndex].sugerencias.forEach((sug,index)=>{
+        let div=document.createElement("div");
+        div.className="sugerencia-item";
+        div.innerHTML=`$${sug}
+        <button onclick="aprobar(${index})">Aprobar</button>
+        <button onclick="eliminar(${index})">Eliminar</button>`;
+        listaSugerencias.appendChild(div);
+    });
+}
+
+function aprobar(index){
+    let valor=baseDatos[edicionActual][cartaActualIndex].sugerencias[index];
+    baseDatos[edicionActual][cartaActualIndex].precioOficial=valor;
+    baseDatos[edicionActual][cartaActualIndex].sugerencias.splice(index,1);
+    guardarDatos();
+    mostrarCarta();
+}
+
+function eliminar(index){
+    baseDatos[edicionActual][cartaActualIndex].sugerencias.splice(index,1);
+    guardarDatos();
+    mostrarSugerencias();
+}
+
+// ===== INICIO =====
+edicionActual=Object.keys(baseDatos)[0];
+selectorEdicion.value=edicionActual;
+cargarCartas();
+
+</script>
+</body>
+</html>
